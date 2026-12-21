@@ -132,7 +132,7 @@ def delete_todo(todo_id: int, current_user: User, db: Session) -> None:
 
 
     # Does it belong to this user? 
-    if todo.owner_id != current_user:
+    if todo.owner_id != current_user.id:
         raise HTTPException(
             status_code= status.HTTP_403_FORBIDDEN,
             detail = "You don't have permission to delete this todo"

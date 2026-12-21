@@ -1,7 +1,7 @@
 from fastapi import APIRouter , Depends
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.schemas.user import UserCreate, TokenResponses
+from app.schemas.user import UserCreate, TokenResponse
 from app.services.auth_service import register_user, login_user
 from pydantic import BaseModel
 
@@ -17,7 +17,7 @@ class LoginRequest(BaseModel):
     email: str
     password: str
 
-@router.post("/register", response_model=TokenResponses)
+@router.post("/register", response_model=TokenResponse)
 def register(data: UserCreate, db: Session = Depends(get_db)):
     """
     POST /register
@@ -36,7 +36,7 @@ def register(data: UserCreate, db: Session = Depends(get_db)):
                           db)
     return {"token": token}
 
-@router.post("/login", response_model = TokenResponses)
+@router.post("/login", response_model = TokenResponse)
 def login(data: LoginRequest, db: Session = Depends(get_db)):
     """
     POST /login

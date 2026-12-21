@@ -6,8 +6,8 @@ from app.routers import auth, todos
 # This create FastAPI application.
 # title , description, version show up in swagger docs automatically
 app = FastAPI(
-    title = "Todo API",
-    description = "A production ready TODO REST API with JWT authentication",
+    title = "Taskora",
+    description = "A backend service built with FASTAPI and JWT authentication",
     version= "1.0.0"
 )
 

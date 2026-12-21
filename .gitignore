@@ -10,4 +10,5 @@ __pycache__/
 *.pyo
 
 # VS Code personal settings
-.vscode/
+.vscode/test.db
+.pytest_cache/

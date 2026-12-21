@@ -1,5 +1,5 @@
 import pytest
-from fastapi.testclient import TastClient
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from app.main import app
@@ -7,10 +7,10 @@ from app.database import Base, get_db
 
 #use a separate SQLite database for testing
 #so we never touch the real PostgreSQL data
-SQLALCHEMY_TEST_DATABSE_URL = "sqlite:///./test.db"
+SQLALCHEMY_TEST_DATABASE_URL = "sqlite:///./test.db"
 
 engine = create_engine(
-    SQLALCHEMY_TEST_DATABSE_URL,
+    SQLALCHEMY_TEST_DATABASE_URL,
     connect_args= {"check_same_thread": False}
 )
 
@@ -22,7 +22,7 @@ TestingSessionLocal = sessionmaker(
 
 def override_get_db():
     """
-    replace the real databse with test database.
+    replace the real database with test database.
     FastAPI's Depends() will use this instead of get_db()
     during tests - so tests never touch real data.
     """

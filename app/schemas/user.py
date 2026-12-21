@@ -30,7 +30,7 @@ class UserOut (BaseModel):
         from_attributes = True
 
 
-class TokenResponses(BaseModel):
+class TokenResponse(BaseModel):
     """shape of the towen response  after register or login 
     just one field - the JWT TOKEN string"""
     token : str 

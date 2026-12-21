@@ -64,7 +64,7 @@ def login_user(email: str, password: str, db:Session) -> str:
     # whether the email is exists or the password was wrong 
     # giving the same error for both keeps your API safer.
 
-    if not User or not verify_password(password, user.hashed_password):
+    if not user or not verify_password(password, user.hashed_password):
         raise HTTPException(
             status_code = status.HTTP_401_UNAUTHORIZED,
             detail = "Invalid email or password"
