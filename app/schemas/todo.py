@@ -17,7 +17,7 @@ class TodoUpdate(BaseModel):
     just a title , just the status , or everything right"""
     title: Optional[str] = None
     description: Optional[str] = None
-    status: Optional[str] = None
+    status: Optional[TodoStatus] = None
 
 
 class TodoOut(BaseModel):
@@ -28,7 +28,7 @@ class TodoOut(BaseModel):
     description:Optional[str]
     status: TodoStatus
     created_at:datetime
-    updated_at:Optional[str]
+    updated_at:Optional[datetime]
 
     class Config:
         from_attributes = True
