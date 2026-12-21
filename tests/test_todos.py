@@ -94,7 +94,7 @@ def test_update_todo_wrong_owner(client, registered_user):
 
 
 def test_delete_todo_success(client, registered_user):
-    """Test deleting your own todo"""
+    """Test deleting your own todo, and that it is really gone."""
     create = client.post(
         "/todos",
         json={"title": "To be deleted"},
@@ -107,6 +107,14 @@ def test_delete_todo_success(client, registered_user):
         headers={"Authorization": f"Bearer {registered_user}"}
     )
     assert response.status_code == 204
+
+    # A 204 alone doesn't prove anything was deleted.
+    # Fetch the list again and confirm the todo is gone.
+    remaining = client.get(
+        "/todos",
+        headers={"Authorization": f"Bearer {registered_user}"}
+    )
+    assert remaining.json()["total"] == 0
 
 
 def test_delete_todo_wrong_owner(client, registered_user):
