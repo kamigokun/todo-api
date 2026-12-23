@@ -1,111 +1,659 @@
+/* pulling Geist (normal UI font) and Geist Mono (code/numbers font) from google fonts */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap');
+
+/* storing all colors and fonts as variables in :root
+   if i ever want to change the shade of black or green, i only edit it here
+   and the whole app updates automatically */
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
-
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+  --bg: #0A0A0C;          /* main matte black background */
+  --surface: #131317;     /* slightly lighter black for cards, inputs, bottom drawer */
+  --hover: #1B1B21;       /* color when mouse hovers over a row or button */
+  --line: #24242C;        /* thin dark grey divider lines */
+  --text: #F2F2F4;        /* main white text (soft white, not harsh pure #fff) */
+  --muted: #8A8A96;       /* faded grey for descriptions, dates, page numbers */
+  --subtle: #5A5A66;      /* darker grey for input placeholders and idle icons */
+  --accent: #22946E;      /* main emerald green for Add / Save / checked box */
+  --accent-hover: #1B7A5A;/* darker green on hover */
+  --bad: #E05252;         /* red for error messages and delete icon hover */
+  --ui: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: 'Geist Mono', ui-monospace, Menlo, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
-}
-
-body {
-  margin: 0;
-}
-
-#root {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+/* border-box makes width/height include padding and border
+   without this, adding padding makes boxes randomly overflow */
+* {
   box-sizing: border-box;
 }
 
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
-
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
+/* stretch the page to full screen height and remove default browser white margins */
+html,
+body,
+#root {
+  height: 100%;
   margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--ui);
 }
 
-code,
-.counter {
-  font-family: var(--mono);
+/* buttons and inputs dont automatically inherit font or text color, so forcing it here */
+button,
+input {
+  font-family: inherit;
+  color: inherit;
+}
+
+/* show the pointer hand when hovering any button */
+button {
+  cursor: pointer;
+}
+
+/* remove default blue color and underline from links */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* green outline only when navigating with Tab key (accessibility) */
+:focus-visible {
+  outline: 1.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* main app wrapper - locked to exact screen height (100vh)
+   display: flex + column stacks header, composer, list, pager, drawer vertically
+   overflow: hidden stops the whole page from scrolling so ONLY the task list scrolls
+   this is what keeps Prev / Next locked in one spot forever */
+.tk-shell {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* keeps content centered with a max width so it doesnt stretch across a huge monitor */
+.tk-wrap {
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;       /* auto left/right margin centers the box */
+  padding: 0 24px;
+}
+
+/* --- top header bar --- */
+.tk-header {
+  flex-shrink: 0;       /* never squash this bar even when list is full */
+  height: 56px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;            /* vertically center items */
+  justify-content: space-between; /* push logo to left, nav links to right */
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.tk-brand {
   display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.015em; /* slightly tighter letters looks cleaner */
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+.tk-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
+
+.tk-email {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  margin-right: 6px;
+}
+
+/* top right buttons like API Docs and Sign out */
+.tk-nav-btn {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tk-nav-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* --- reusable buttons --- */
+/* main green button (Add, Save, Sign in) */
+.tk-btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 4px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap; /* never wrap button text onto 2 lines */
+}
+
+/* only change hover color if button is NOT disabled */
+.tk-btn:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+/* faded look when button is disabled (like Prev on page 1) */
+.tk-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* dark outline button for secondary actions (Prev, Next, Cancel) */
+.tk-btn.quiet {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--text);
+}
+
+.tk-btn.quiet:hover:not(:disabled) {
+  background: var(--hover);
+}
+
+/* little keyboard badge showing "Enter" inside the Add button */
+.tk-kbd {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+/* --- login / register screen --- */
+/* centers the auth card in the middle of the screen */
+.tk-auth-stage {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 20px;
+}
+
+.tk-auth-card {
+  width: 100%;
+  max-width: 390px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 24px;
+}
+
+/* 2-column tab switcher for "Sign in" / "Create account" */
+.tk-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr; /* two equal halves */
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 3px;
+  margin-bottom: 20px;
+}
+
+.tk-seg-btn {
+  height: 32px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* highlights whichever tab is currently selected */
+.tk-seg-btn.active {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.tk-auth-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.tk-auth-sub {
+  margin: 4px 0 20px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* stacks label on top of its input box */
+.tk-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.tk-field label {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+/* standard dark text box (used in login form and inline task edit) */
+.tk-input {
+  height: 38px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 11px;
+  font-size: 13.5px;
+  outline: none;
+}
+
+.tk-input::placeholder {
+  color: var(--subtle);
+}
+
+/* turn border green when typing inside input */
+.tk-input:focus {
+  border-color: var(--accent);
+}
+
+/* small red text under an invalid input */
+.tk-field-err {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--bad);
+}
+
+/* red error box for backend errors like "Invalid email or password" */
+.tk-alert {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-radius: 4px;
+  border: 1px solid var(--bad);
+  background: rgba(224, 82, 82, 0.06);
+  font-size: 12.5px;
+  color: var(--bad);
+}
+
+/* --- add task bar (fixed slot under header) --- */
+.tk-composer-slot {
+  flex-shrink: 0;       /* locked height, never shrinks */
+  padding: 18px 0 14px;
+  background: var(--bg);
+}
+
+.tk-composer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 8px 10px 8px 14px;
+}
+
+/* focus-within lights up the whole box border when either title or desc input is clicked */
+.tk-composer:focus-within {
+  border-color: var(--accent);
+}
+
+.tk-composer-inputs {
+  flex: 1;              /* takes all space to the left of the Add button */
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* borderless input so title + description look like one clean box */
+.tk-bare {
+  border: 0;
+  background: transparent;
+  outline: none;
+  width: 100%;
+}
+
+.tk-bare.title {
+  font-size: 14px;
+  font-weight: 500;
+  height: 24px;
+}
+
+.tk-bare.desc {
+  font-size: 12.5px;
+  color: var(--muted);
+  height: 20px;
+}
+
+.tk-bare::placeholder {
+  color: var(--subtle);
+}
+
+/* error banner under the composer if POST /todos or DELETE fails */
+.tk-inline-err {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--bad);
+  border-radius: 4px;
+  background: rgba(224, 82, 82, 0.06);
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--bad);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* --- scrollable task list (the ONLY part that scrolls) --- */
+.tk-list-region {
+  flex: 1;              /* grabs all leftover vertical space between composer and pager */
+  min-height: 0;        /* flexbox quirk: without this, overflow-y scroll breaks */
+  overflow-y: auto;     /* scroll vertically only if tasks exceed available height */
+  border-top: 1px solid var(--line);
+}
+
+/* each task row: col 1 = checkbox (32px), col 2 = title/desc (rest), col 3 = tags & icons */
+.tk-row {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tk-row:hover {
+  background: var(--hover);
+}
+
+/* when a row is in edit mode, highlight it and align inputs to the top */
+.tk-row.editing {
+  background: var(--surface);
+  align-items: start;
+  padding: 12px 10px;
+}
+
+/* invisible 30x30 click area around the small checkbox so its easier to click */
+.tk-chk-btn {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* the actual visible square checkbox */
+.tk-chk-box {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  border: 1.5px solid var(--subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* fill checkbox green when task status is done */
+.tk-chk-btn[aria-checked="true"] .tk-chk-box {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.tk-row-main {
+  min-width: 0; /* lets long text wrap instead of breaking the grid */
+}
+
+.tk-row-title {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere; /* breaks super long words so they dont overflow */
+}
+
+/* strike through and fade out title when task is done */
+.tk-row.done .tk-row-title {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.tk-row-desc {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.tk-row-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* holds #id, status badge, and date */
+.tk-meta-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+/* little status tag ("pending" or "done") */
+.tk-pill {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  background: var(--surface);
+}
+
+/* turns the status tag green when done */
+.tk-pill.done {
+  border-color: rgba(34, 148, 110, 0.4);
+  color: var(--accent);
+  background: rgba(34, 148, 110, 0.08);
+}
+
+.tk-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* small edit / delete icon buttons */
+.tk-icon-btn {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tk-icon-btn:hover {
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* delete button turns red on hover */
+.tk-icon-btn.del:hover {
+  color: var(--bad);
+}
+
+/* stacks edit title + edit desc + helper text vertically */
+.tk-edit-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.tk-edit-hint {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* empty state when user has 0 tasks */
+.tk-empty {
+  padding: 56px 8px;
+}
+
+.tk-empty-title {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.tk-empty-sub {
+  margin-top: 5px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* --- locked pagination bar ---
+   sits right below .tk-list-region with a fixed 52px height
+   even if a page has 1 task or 0 tasks, Prev and Next stay right here */
+.tk-pager {
+  flex-shrink: 0;
+  height: 52px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.tk-pager-inner {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tk-pager-meta {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tk-pager-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* slightly smaller Prev / Next buttons inside the pager */
+.tk-pager .tk-btn {
+  height: 30px;
+  padding: 0 11px;
+  font-size: 12.5px;
+}
+
+/* --- bottom collapsible API activity drawer --- */
+.tk-drawer {
+  flex-shrink: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+/* clickable bar that toggles the drawer open/closed */
+.tk-drawer-bar {
+  width: 100%;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  text-align: left;
+}
+
+.tk-drawer-bar:hover {
+  background: var(--hover);
+}
+
+/* small counter pill showing total API calls logged */
+.tk-badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+
+/* shows the most recent API call right on the closed bar */
+.tk-last-req {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-left: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* margin-left: auto pushes the arrow icon all the way to the right edge */
+.tk-drawer-chev {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+/* scrollable list of past API requests when drawer is open */
+.tk-log-list {
+  max-height: 180px;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+}
+
+/* 4 columns: METHOD | /path | status | time in ms */
+.tk-log-row {
+  padding: 6px 20px;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr) 44px 60px;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+}
+
+/* color-coding HTTP methods and status codes */
+.tk-m-get { color: var(--muted); }
+.tk-m-post { color: var(--accent); }
+.tk-m-put { color: var(--text); }
+.tk-m-del { color: var(--bad); }
+.tk-s-ok { color: var(--accent); }
+.tk-s-err { color: var(--bad); }
+.tk-log-ms { text-align: right; color: var(--muted); }
